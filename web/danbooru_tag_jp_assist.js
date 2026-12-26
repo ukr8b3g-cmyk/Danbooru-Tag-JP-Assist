@@ -156,7 +156,7 @@ async function loadTags(context, signal, valid) {
 async function fetchFirstJson(urls, params = null, options = {}) {
   for (const baseUrl of urls) {
     const query = params ? `?${params.toString()}` : "";
-    const response = await fetch(`${baseUrl}${query}`, { cache: "no-store", ...options });
+    const response = await app.api.fetchApi(`${baseUrl}${query}`, { cache: "no-store", ...options });
     if (response.status === 404) continue;
     if (!response.ok) throw new Error(`JP Assist HTTP ${response.status}`);
     return await response.json();

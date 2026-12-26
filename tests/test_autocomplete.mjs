@@ -68,6 +68,7 @@ async function fixture({delay=0,orderedSelection=true,usageRanking=true,usageSto
     return {ok:true,json:async()=>({tags:suggestions,revision})};
   };
   const context=vm.createContext({app,core,addLocalizedSetting,localizedDefinition,uiText,onLocaleChange,createCandidateList,createUsageHistory:options=>createUsageHistory({...options,storage:()=>storage,events:window}),installPopupResize:()=>({handle:new Element(),place:placePopup,cancel(){}}),document,Element,HTMLTextAreaElement:Textarea,AbortController,Event,InputEvent:Event,URLSearchParams,Map,Set,WeakMap,WeakSet,console,fetch,setTimeout,clearTimeout,window,requestAnimationFrame:requestFrame,MutationObserver:class{constructor(callback){observerCallback=callback;}observe(){}}});
+  app.api={fetchApi:(path,opts)=>fetch('/base/api'+path,opts)};
   let source=await readFile(new URL('../web/danbooru_tag_jp_assist.js',import.meta.url),'utf8');
   source=source.replace(/^import .*$/gm,'').replace('const API_URLS', 'const {inputContext,snapshotMatches,insertionEdit}=core;\nconst API_URLS');
   vm.runInContext(source,context);
@@ -92,6 +93,13 @@ async function fixture({delay=0,orderedSelection=true,usageRanking=true,usageSto
     notifyMutation:(addedNodes)=>observerCallback?.([{addedNodes}])};
 }
 
+test('dictionary requests use the host API base exactly once',async()=>{
+  const f=await fixture();
+  f.type('blu');await wait(110);
+  assert.ok(f.calls.some(c=>c.url.includes('/tags?')));
+  assert.ok(f.calls.every(c=>c.url.startsWith('/base/api/danbooru-tag-jp-assist/')));
+  f.node.onRemoved();
+});
 test('hidden textareas reserve no frames for wheel or canvas dragging',async()=>{
   const frames=[];
   const f=await fixture({requestFrame:fn=>frames.push(fn)});
